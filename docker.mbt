@@ -1,4 +1,5 @@
 ///|
+#derive(Debug)
 priv suberror DockerError {
   InvalidConfig(String)
   NotStarted
@@ -6,7 +7,7 @@ priv suberror DockerError {
   AmbiguousService(String, Int32)
   UnexpectedOutput(String)
   CommandFailed(Array[String], Int32, String, String)
-} derive(Debug)
+}
 
 ///|
 impl Show for DockerError with fn output(self, logger) {

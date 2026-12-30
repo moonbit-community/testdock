@@ -54,7 +54,7 @@ pub async fn DockerCompose::up(self : Self, timeout? : Int32) -> Unit {
     )
   }
   // Run cleanup outside the timeout's cancelled task.
-  errdefer self.down()
+  errdefer @async.protect_from_cancel(() => self.down())
   if timeout is Some(timeout) {
     @async.with_timeout(timeout, () => self.start())
   } else {
