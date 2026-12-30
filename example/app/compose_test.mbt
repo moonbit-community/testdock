@@ -1,7 +1,7 @@
 ///|
 async test "write and read PostgreSQL data through HTTP" {
   let compose = @testdock.DockerCompose(config="compose.yml", force_build=true)
-  defer compose.down()
+  defer @async.protect_from_cancel(() => compose.down())
   compose.up(timeout=600_000)
 
   let api = compose.service("api")

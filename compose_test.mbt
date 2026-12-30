@@ -44,7 +44,9 @@ async test "Docker: local build, env file, init service, HTTP, isolation and cle
   defer @fs.rmdir(dir, recursive=true)
   let label = "\{@env.now()}"
   let image_name = "testdock-fixture-\{label}:latest"
-  defer @process.collect_output("docker", ["image", "rm", image_name]) |> ignore
+  defer @async.protect_from_cancel(() => {
+    @process.collect_output("docker", ["image", "rm", image_name]) |> ignore
+  })
   let dockerfile =
     #|FROM nginx:alpine
     #|RUN echo testdock-ready > /usr/share/nginx/html/index.html
@@ -85,9 +87,9 @@ async test "Docker: local build, env file, init service, HTTP, isolation and cle
     env="\{dir}/test.env",
     force_build=true,
   )
-  defer first.down()
+  defer @async.protect_from_cancel(() => first.down())
   let second = @testdock.DockerCompose(config~, env="\{dir}/test.env")
-  defer second.down()
+  defer @async.protect_from_cancel(() => second.down())
   first.up(timeout=120_000)
   let api = first.service("api")
   assert_true(api.id() != "")
@@ -116,7 +118,7 @@ async test "Docker: local build, env file, init service, HTTP, isolation and cle
   try
     @async.with_timeout(60_000, () => {
       let compose = @testdock.DockerCompose(config~, env="\{dir}/test.env")
-      defer compose.down()
+      defer @async.protect_from_cancel(() => compose.down())
       compose.up()
       assert_eq(1, 2, msg="deliberate assertion failure")
     })
@@ -162,7 +164,7 @@ async test "Docker: unhealthy and timed-out startup remove partial resources" {
       $|    labels: {testdock.fixture: "\{label}"}
     @fs.write_file(config, yaml)
     let compose = @testdock.DockerCompose(config~)
-    defer compose.down()
+    defer @async.protect_from_cancel(() => compose.down())
     try compose.up(timeout~) catch {
       @async.TimeoutError => inspect(reason, content="timeout")
       error if @async.is_being_cancelled() => raise error
