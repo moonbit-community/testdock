@@ -1,5 +1,5 @@
 import {
-  "moonbitlang/async",
+  "moonbitlang/core/async",
   "moonbitlang/moonback",
   "moonbit-community/postgres/client",
   "moonbit-community/postgres/pgpool",
@@ -8,7 +8,7 @@ import {
 
 import {
   "moonbit-community/testdock",
-  "moonbitlang/async/http",
+  "moonbitlang/core/async/http",
   "tonyfettes/url",
 } for "test"
 

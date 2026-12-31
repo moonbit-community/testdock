@@ -29,7 +29,7 @@ async test "write and read PostgreSQL data through HTTP" {
 
     // The HTTP API inserts a row into PostgreSQL and returns its generated ID.
     let message : Json = { "body": "hello from HTTP server" }
-    let (created, created_body) = @http.post(endpoint.href(), message, headers={
+    let (created, created_body) = @http.post_json(endpoint.href(), message, headers={
       "Content-Type": "application/json",
     })
     json_inspect(created, content={

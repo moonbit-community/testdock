@@ -3,7 +3,7 @@
 Disposable Docker Compose environments for MoonBit tests.
 Requires Docker Compose v2 with `up --wait` and a running Docker daemon.
 
-Import `moonbit-community/testdock`, `moonbitlang/async/http` and `tonyfettes/url`
+Import `moonbit-community/testdock`, `moonbitlang/core/async/http` and `tonyfettes/url`
 in your `moon.pkg`. The example's `api` service publishes port `3000` and returns
 `ok` from `GET /health`:
 
