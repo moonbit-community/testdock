@@ -12,9 +12,9 @@ async fn assert_removed(label : String) -> Unit {
         "label=testdock.fixture=\{label}",
       ],
     ] {
-    let (code, output, error) = @process.collect_output("docker", args)
-    assert_eq(code, 0, msg=error.text())
-    assert_eq(output.text().trim().to_owned(), "")
+    let result = @process.run("docker", args, stdout=Collect, stderr=Collect)
+    assert_eq(result.exit_code, 0, msg=result.stderr_text())
+    assert_eq(result.stdout_text().trim().to_owned(), "")
   }
 }
 
@@ -26,33 +26,37 @@ async fn assert_http(container : @testdock.Container) -> Unit {
   let url = @url.Url::parse("http://localhost/")
   url.set_hostname(container.get_host())
   url.set_port(port)
-  let (code, output, error) = @process.collect_output("curl", [
-    "--fail",
-    "--silent",
-    "--show-error",
-    "--max-time",
-    "5",
-    url.href(),
-  ])
-  assert_eq(code, 0, msg=error.text())
-  assert_eq(output.text().trim().to_owned(), "testdock-ready")
+  let result = @process.run(
+    "curl",
+    ["--fail", "--silent", "--show-error", "--max-time", "5", url.href()],
+    stdout=Collect,
+    stderr=Collect,
+  )
+  assert_eq(result.exit_code, 0, msg=result.stderr_text())
+  assert_eq(result.stdout_text().trim().to_owned(), "testdock-ready")
 }
 
 ///|
 async test "Docker: local build, env file, init service, HTTP, isolation and cleanup" {
   let dir = @fs.tmpdir(prefix="testdock-")
-  defer @fs.rmdir(dir, recursive=true)
+  defer @fs.remove(dir, recursive=true)
   let label = "\{@env.now()}"
   let image_name = "testdock-fixture-\{label}:latest"
   defer @async.protect_from_cancel(() => {
-    @process.collect_output("docker", ["image", "rm", image_name]) |> ignore
+    @process.run(
+      "docker",
+      ["image", "rm", image_name],
+      stdout=Discard,
+      stderr=Discard,
+    )
+    |> ignore
   })
   let dockerfile =
     #|FROM nginx:alpine
     #|RUN echo testdock-ready > /usr/share/nginx/html/index.html
     #|CMD ["nginx", "-g", "daemon off;"]
-  @fs.write_file("\{dir}/Dockerfile", dockerfile)
-  @fs.write_file("\{dir}/test.env", "TESTDOCK_IMAGE=\{image_name}\n")
+  @fs.write_text("\{dir}/Dockerfile", dockerfile)
+  @fs.write_text("\{dir}/test.env", "TESTDOCK_IMAGE=\{image_name}\n")
   let config = "\{dir}/compose.yml"
   let yaml =
     $|services:
@@ -81,7 +85,7 @@ async test "Docker: local build, env file, init service, HTTP, isolation and cle
     $|networks:
     $|  default:
     $|    labels: {testdock.fixture: "\{label}"}
-  @fs.write_file(config, yaml)
+  @fs.write_text(config, yaml)
   let first = @testdock.DockerCompose(
     config~,
     env="\{dir}/test.env",
@@ -140,7 +144,7 @@ async test "Docker: unhealthy and timed-out startup remove partial resources" {
       ("timeout", 120, 3_000),
     ] {
     let dir = @fs.tmpdir(prefix="testdock-failure-")
-    defer @fs.rmdir(dir, recursive=true)
+    defer @fs.remove(dir, recursive=true)
     let label = "\{@env.now()}-\{reason}"
     let config = "\{dir}/compose.yml"
     let yaml =
@@ -162,7 +166,7 @@ async test "Docker: unhealthy and timed-out startup remove partial resources" {
       $|networks:
       $|  default:
       $|    labels: {testdock.fixture: "\{label}"}
-    @fs.write_file(config, yaml)
+    @fs.write_text(config, yaml)
     let compose = @testdock.DockerCompose(config~)
     defer @async.protect_from_cancel(() => compose.down())
     try compose.up(timeout~) catch {

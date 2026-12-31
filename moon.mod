@@ -15,7 +15,6 @@ preferred_target = "wasm"
 description = "Disposable Docker Compose environments for MoonBit tests"
 
 import {
-  "moonbitlang/async@0.22.5",
   "moonbit-community/yaml@0.0.8",
   "tonyfettes/url@0.3.5",
 }

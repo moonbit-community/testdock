@@ -17,20 +17,22 @@ impl Show for DockerError with fn output(self, logger) {
 ///|
 async fn docker_checked(args : Array[String], cwd? : String) -> (Bytes, Bytes) {
   let cwd = cwd.map(path => path[:])
-  let (exit_code, stdout, stderr) = @process.collect_output(
+  let result = @process.run(
     "docker",
     args,
+    stdout=Collect,
+    stderr=Collect,
     cwd?,
   )
-  if exit_code != 0 {
+  if result.exit_code != 0 {
     raise DockerError::CommandFailed(
       args,
-      exit_code,
-      @utf8.decode_lossy(stdout.binary()),
-      @utf8.decode_lossy(stderr.binary()),
+      result.exit_code,
+      @utf8.decode_lossy(result.stdout_binary()),
+      @utf8.decode_lossy(result.stderr_binary()),
     )
   }
-  (stdout.binary(), stderr.binary())
+  (result.stdout_binary(), result.stderr_binary())
 }
 
 ///|
